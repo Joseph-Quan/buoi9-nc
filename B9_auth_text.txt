@@ -1,0 +1,634 @@
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 1 / 13 
+ 
+GIÁO ÁN GIẢNG DẠY 
+IT3042 – LẬP TRÌNH BACKEND LARAVEL 
+BUỔI 9 
+Authentication – Laravel Breeze 
+& Auth Cơ Bản 
+Đại học Phú Xuân  ·  Khoa Công nghệ Thông tin  ·  3 tín chỉ 
+Thời lượng: 180 phút  ·  Hình thức: Lý thuyết + Thực hành xen kẽ 
+ 
+Thông tin 
+Chi tiết 
+Học phần 
+IT3042 – Lập trình Backend Laravel 
+Buổi học 
+Buổi 9 / 15 
+Giai đoạn 
+Phase 3: Authentication, API & Bảo mật 
+Thời lượng 
+180 phút (lý thuyết xen kẽ thực hành) 
+Hình thức lớp 
+Giảng đường + máy tính thực hành 
+Dự án thực hành 
+phu-xuan-blog (tiếp nối từ buổi 1–8) 
+Giảng viên 
+Khoa Công nghệ Thông tin – ĐH Phú Xuân 
+ 
+ 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 2 / 13 
+I. CHUẨN ĐẦU RA VÀ MỤC TIÊU BÀI HỌC 
+1.1 Chuẩn đầu ra học phần (CLO) được đáp ứng 
+CLO 
+Nội dung 
+Bloom 
+Mức độ 
+CLO3 
+Thiết kế và triển khai hệ thống xác thực, phân 
+quyền người dùng 
+Áp dụng / Phân tích 
+⭐⭐⭐ 
+CLO1 
+Giải thích kiến trúc MVC và cơ chế hoạt động của 
+Laravel 
+Hiểu / Phân tích 
+⭐⭐ 
+CLO6 
+Hoàn thiện dự án ứng dụng web đầy đủ chức năng 
+theo nhóm 
+Tổng hợp 
+⭐ 
+ 
+1.2 Mục tiêu cụ thể – Sau buổi học, sinh viên có thể: 
+1. MĐ1 – HIỂU: Giải thích được quy trình Authentication đầy đủ (đăng ký → đăng nhập → 
+session → bảo vệ route → đăng xuất) 
+2. MĐ2 – PHÂN TÍCH: So sánh cơ chế Session-based vs Token-based Authentication, xác 
+định khi nào dùng cái nào 
+3. MĐ3 – ÁP DỤNG: Tích hợp Laravel Breeze vào dự án phu-xuan-blog trong vòng 20 phút 
+4. MĐ4 – ÁP DỤNG: Viết Middleware tùy chỉnh và bảo vệ các route nhạy cảm 
+5. MĐ5 – SÁNG TẠO: Thiết kế luồng "chỉ tác giả mới được sửa/xóa bài của mình" sử dụng 
+Auth facade 
+ 
+ 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 3 / 13 
+III. NỘI DUNG LÝ THUYẾT CHI TIẾT 
+ 
+3.1 Vấn đề & Định nghĩa 
+HTTP là giao thức stateless – mỗi request là độc lập, server không "nhớ" ai đã gửi request trước. 
+Authentication là cơ chế giải quyết vấn đề này: xác minh danh tính người dùng và duy trì trạng thái 
+đăng nhập qua các request tiếp theo. 
+ 
+❓ Câu hỏi mở đầu – hỏi sinh viên 
+Khi bạn đăng nhập Facebook rồi chuyển sang xem profile của bạn bè, 
+làm sao Facebook biết bạn vẫn là "bạn" chứ không phải người khác? 
+→ Gợi ý trả lời: Cookie + Session ID được gửi kèm mỗi request! 
+ 
+3.2 Session-based vs Token-based Authentication 
+Tiêu chí 
+Session-based (Web) 
+Token-based (API) 
+Lưu trữ 
+Server lưu session data 
+Client lưu token (localStorage/cookie) 
+Stateful? 
+Có (stateful) 
+Không (stateless) 
+Laravel dùng khi 
+Web app truyền thống + Breeze 
+API với Sanctum/Passport 
+Ưu điểm 
+Dễ revoke, bảo mật tốt hơn 
+Scalable, dùng được cho mobile/SPA 
+Nhược điểm 
+Khó scale horizontal 
+Khó revoke ngay lập tức 
+Buổi học 
+Buổi 9 – học session 
+Buổi 12 – học Sanctum 
+ 
+📌 Lưu ý cho giảng viên 
+Nhấn mạnh: Buổi 9 này tập trung session-based cho web app. 
+Token-based (Sanctum) sẽ học ở Buổi 12. Hai cơ chế phục vụ 2 loại client khác nhau. 
+ 
+KHỐI LÝ THUYẾT 2 (15 phút): Authentication Flow chi tiết 
+ 
+3.3 Sáu bước của Authentication Flow trong Laravel 
+Toàn bộ quá trình từ lúc người dùng nhập form đến khi vào được dashboard có thể chia làm 6 bước 
+rõ ràng: 
+ 
+Bước 
+Hành động 
+Laravel xử lý 
+File liên quan 
+1 
+User điền form đăng 
+ký 
+Validate input (unique email, 
+min password) 
+RegisteredUserController.php 
+2 
+Lưu vào database 
+Hash mật khẩu bằng bcrypt tự 
+động 
+User model + users migration 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 4 / 13 
+Bước 
+Hành động 
+Laravel xử lý 
+File liên quan 
+3 
+User điền form đăng 
+nhập 
+Tìm user theo email 
+AuthenticatedSessionController.php 
+4 
+Xác minh mật khẩu 
+Hash::check() so sánh plain vs 
+hashed 
+Auth::attempt() 
+5 
+Tạo session 
+Lưu user_id vào session, set 
+cookie 
+Session driver (file/database) 
+6 
+Mỗi request sau đó 
+SessionAuthGuard đọc cookie 
+→ lấy user 
+Middleware: auth 
+ 
+3.4 Minh họa code – Bên trong Auth::attempt() 
+Đây là những gì Laravel làm "phía sau" khi bạn gọi Auth::attempt(): 
+ 
+// Trong AuthenticatedSessionController@store (do Breeze tạo): 
+public function store(LoginRequest $request): RedirectResponse 
+{ 
+    $request->authenticate(); // gọi Auth::attempt() bên trong 
+    $request->session()->regenerate(); // bảo mật: tránh session fixation 
+    return redirect()->intended(RouteServiceProvider::HOME); 
+} 
+ 
+// Auth::attempt() thực chất làm điều này: 
+// 1. User::where("email", $email)->first()  → tìm user 
+// 2. Hash::check($password, $user->password) → so sánh bcrypt 
+// 3. Auth::login($user)                      → lưu vào session 
+// 4. return true/false                       → thông báo kết quả 
+ 
+🔑 Điểm quan trọng – bcrypt 
+Laravel KHÔNG bao giờ lưu mật khẩu dạng plain text. 
+bcrypt là one-way hash: "123456" → "$2y$10$abc..." nhưng không thể ngược lại. 
+Hash::check("123456", "$2y$10$abc...") → true (so sánh an toàn) 
+Bạn không cần hash thủ công – $fillable + create() tự động hash qua mutator. 
+ 
+KHỐI LÝ THUYẾT 3 (20 phút): Middleware – Bảo vệ Route 
+ 
+3.5 Middleware là gì và hoạt động thế nào? 
+Middleware là lớp trung gian nằm giữa HTTP Request và Controller. Mỗi request phải "đi qua" tất 
+cả middleware được gán trước khi đến Controller. Hãy hình dung như các trạm kiểm soát tại sân bay: 
+passport control → security check → boarding gate. 
+ 
+Vị trí trong Request Lifecycle: 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 5 / 13 
+HTTP Request 
+     ↓ 
+Kernel (HTTP Kernel) 
+     ↓ 
+Global Middleware (TrimStrings, ConvertEmptyStrings...) 
+     ↓ 
+Route Middleware (auth, throttle, verified...) 
+     ↓                    ← ĐÂY là vị trí auth middleware chạy 
+Controller@action() 
+     ↓ 
+HTTP Response 
+ 
+3.6 Middleware có sẵn trong Laravel 
+Middleware 
+Alias 
+Tác dụng 
+Ví dụ sử dụng 
+Authenticate 
+auth 
+Yêu cầu đã đăng nhập, nếu 
+không → redirect login 
+Route::middleware("auth") 
+RedirectIfAuthenticated 
+guest 
+Nếu đã login → redirect 
+dashboard (tránh vào /login 
+lại) 
+Route::middleware("guest") 
+EnsureEmailIsVerified 
+verified 
+Yêu cầu email đã xác minh 
+Route::middleware("verified") 
+ThrottleRequests 
+throttle 
+Giới hạn số request/phút 
+(rate limiting) 
+Route::middleware("throttle:60,1") 
+ 
+3.7 Ví dụ áp dụng Middleware vào Routes 
+Có 3 cách để áp dụng middleware – chọn cách phù hợp với từng tình huống: 
+ 
+// ── Cách 1: Áp dụng trực tiếp trên từng route ── 
+Route::get("/posts/create", [PostController::class, "create"]) 
+    ->middleware("auth"); 
+ 
+// ── Cách 2: Áp dụng cho nhóm route (KHUYẾN NGHỊ) ── 
+Route::middleware(["auth"])->group(function () { 
+    Route::resource("posts", PostController::class) 
+        ->except(["index", "show"]); // index/show public, còn lại cần login 
+    Route::resource("comments", CommentController::class) 
+        ->only(["store", "destroy"]); 
+}); 
+ 
+// ── Cách 3: Trong __construct() của Controller ── 
+class PostController extends Controller 
+{ 
+    public function __construct() 
+    { 
+        $this->middleware("auth")->except(["index", "show"]); 
+    } 
+} 
+ 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 6 / 13 
+3.8 Tự viết Middleware tùy chỉnh 
+Khi các middleware có sẵn không đủ, bạn có thể tạo middleware riêng. Ví dụ: chỉ cho phép tài khoản 
+đã được admin duyệt mới vào được: 
+ 
+// Bước 1: Tạo middleware 
+php artisan make:middleware CheckActiveUser 
+ 
+// Bước 2: Viết logic trong app/Http/Middleware/CheckActiveUser.php 
+public function handle(Request $request, Closure $next): Response 
+{ 
+    // Kiểm tra user đã login VÀ trạng thái tài khoản là "active" 
+    if (Auth::check() && Auth::user()->status !== "active") { 
+        // Đăng xuất nếu bị suspend 
+        Auth::logout(); 
+        return redirect("/login") 
+            ->with("error", "Tài khoản của bạn đã bị khóa."); 
+    } 
+    return $next($request); // Cho đi tiếp nếu OK 
+} 
+ 
+// Bước 3: Đăng ký trong app/Http/Kernel.php 
+protected $middlewareAliases = [ 
+    // ... các middleware mặc định ... 
+    "active" => \App\Http\Middleware\CheckActiveUser::class, 
+]; 
+ 
+// Bước 4: Sử dụng 
+Route::middleware(["auth", "active"])->group(function () { 
+    // Chỉ user active mới vào được 
+}); 
+ 
+⚠ Lỗi thường gặp: Middleware không chạy 
+Quên đăng ký alias trong Kernel.php → lỗi "Target class ... does not exist" 
+Dùng sai tên alias (phân biệt hoa thường) 
+Middleware chạy sai thứ tự: ["auth", "active"] vs ["active", "auth"] 
+  → Luôn đặt "auth" trước – vì "active" cần Auth::user() đã có giá trị 
+ 
+KHỐI LÝ THUYẾT 4 (20 phút): Auth Facade & Tính năng nâng cao 
+ 
+3.9 Auth Facade – Bộ công cụ xác thực 
+Auth là Static Facade cho Illuminate\Auth\AuthManager. Nó cung cấp giao diện đơn giản để tương 
+tác với hệ thống authentication mà không cần inject dependency. 
+ 
+Method 
+Trả về 
+Ý nghĩa 
+Ví dụ thực tế 
+Auth::user() 
+User|null 
+Lấy user hiện tại (null nếu 
+chưa login) 
+Auth::user()->name 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 7 / 13 
+Method 
+Trả về 
+Ý nghĩa 
+Ví dụ thực tế 
+Auth::id() 
+int|null 
+Lấy ID của user hiện tại 
+Auth::id() → 42 
+Auth::check() 
+bool 
+Kiểm tra đã đăng nhập chưa 
+if (Auth::check()) { ... } 
+Auth::guest() 
+bool 
+Kiểm tra là khách (chưa login) 
+if (Auth::guest()) { ... } 
+Auth::attempt($creds) 
+bool 
+Thử đăng nhập với credentials 
+Auth::attempt([...]) 
+Auth::login($user) 
+void 
+Đăng nhập manual (không cần 
+password) 
+Auth::login($user) 
+Auth::logout() 
+void 
+Đăng xuất user hiện tại 
+Auth::logout() 
+ 
+3.10 Ứng dụng Auth Facade trong Controller 
+Ví dụ thực tế: kiểm tra quyền sở hữu bài viết – chỉ tác giả mới được sửa/xóa: 
+ 
+// app/Http/Controllers/PostController.php 
+ 
+public function edit(Post $post): View 
+{ 
+    // Cách 1: Kiểm tra thủ công bằng Auth::id() 
+    if (Auth::id() !== $post->user_id) { 
+        abort(403, "Bạn không có quyền sửa bài viết này."); 
+    } 
+    return view("posts.edit", compact("post")); 
+} 
+ 
+public function destroy(Post $post): RedirectResponse 
+{ 
+    // Cách 2: Dùng $this->authorize() – Buổi 10 sẽ học Policy 
+    // $this->authorize("delete", $post); 
+ 
+    // Cách đơn giản nhất cho buổi này: 
+    if (Auth::user()->cannot("delete", $post)) { 
+        abort(403); 
+    } 
+    $post->delete(); 
+    return redirect()->route("posts.index") 
+        ->with("success", "Đã xóa bài viết."); 
+} 
+ 
+3.11 Auth Directives trong Blade 
+Trong Blade template, tránh dùng PHP thuần – hãy dùng các Blade directive chuyên biệt: 
+ 
+{{-- resources/views/posts/index.blade.php --}} 
+ 
+{{-- Chỉ hiển thị nút "Viết bài" nếu đã login --}} 
+@auth 
+    <a href="{{ route('posts.create') }}" class="btn btn-primary"> 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 8 / 13 
+        ✏ Viết bài mới 
+    </a> 
+@endauth 
+ 
+{{-- Hiển thị link login/register nếu chưa login --}} 
+@guest 
+    <a href="{{ route('login') }}">Đăng nhập</a> 
+    <a href="{{ route('register') }}">Đăng ký</a> 
+@endguest 
+ 
+{{-- Hiển thị thông tin user đang login --}} 
+@auth 
+    <span>Xin chào, {{ Auth::user()->name }}!</span> 
+    <form method="POST" action="{{ route('logout') }}"> 
+        @csrf 
+        <button type="submit">Đăng xuất</button> 
+    </form> 
+@endauth 
+ 
+{{-- Trong danh sách bài viết – nút sửa/xóa chỉ cho tác giả --}} 
+@foreach ($posts as $post) 
+    <div class="post-card"> 
+        <h2>{{ $post->title }}</h2> 
+        @auth 
+            @if (Auth::id() === $post->user_id) 
+                <a href="{{ route('posts.edit', $post) }}">Sửa</a> 
+                <form method="POST" action="{{ route('posts.destroy', $post) 
+}}"> 
+                    @csrf @method('DELETE') 
+                    <button>Xóa</button> 
+                </form> 
+            @endif 
+        @endauth 
+    </div> 
+@endforeach 
+ 
+3.12 Remember Me & Session Lifetime 
+// Đăng nhập với "Remember Me" 
+Auth::attempt([ 
+    "email"    => $request->email, 
+    "password" => $request->password, 
+], $request->boolean("remember")); // true/false từ checkbox 
+ 
+// Cấu hình session trong config/session.php 
+// "lifetime" => 120    → session hết hạn sau 120 phút không hoạt động 
+// "expire_on_close" => false → session tồn tại sau khi đóng browser 
+ 
+// Cookie "remember me" mặc định tồn tại 5 năm (2628000 phút) 
+// Có thể thay đổi trong config/auth.php: 
+"guards" => [ 
+    "web" => [ 
+        "driver"   => "session", 
+        "provider" => "users", 
+    ], 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 9 / 13 
+], 
+ 
+💡 Mẹo thực tế – Đặt câu hỏi sinh viên 
+"Nếu user đóng tab rồi mở lại sau 2 giờ, họ có cần login lại không?" 
+→ Phụ thuộc: có check "Remember Me" không + cấu hình session lifetime 
+"Cookie remember_me bảo mật thế nào?" → Laravel hash token, lưu cả user_id + hash vào DB 
+ 
+ 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 10 / 13 
+IV. LARAVEL BREEZE – PHÂN TÍCH CHI TIẾT 
+4.1 Breeze là gì và tại sao dùng nó? 
+Laravel Breeze là official starter kit cung cấp scaffold authentication hoàn chỉnh: đăng ký, đăng nhập, 
+đặt lại mật khẩu, xác minh email. Code được generate ra dạng readable, không ẩn trong vendor – bạn 
+có thể đọc và sửa toàn bộ. 
+ 
+Tiêu chí 
+Breeze 
+Fortify (headless) 
+Jetstream 
+Phức tạp 
+Đơn giản ⭐ 
+Trung bình ⭐⭐ 
+Phức tạp ⭐⭐⭐ 
+UI có sẵn 
+Blade + Tailwind 
+Không có UI 
+Blade hoặc Inertia/Vue 
+Tính năng 
+Auth cơ bản 
+Auth cơ bản 
+Auth + Teams + 2FA + API 
+Phù hợp khi 
+Học, dự án nhỏ-vừa 
+Cần custom UI hoàn toàn 
+Dự án enterprise 
+Khuyến nghị 
+✅ Buổi này dùng 
+❌ 
+❌ Quá phức tạp 
+ 
+4.2 Cài đặt Breeze từng bước 
+# Bước 1: Cài Breeze package 
+composer require laravel/breeze --dev 
+ 
+# Bước 2: Scaffold code (chọn stack "blade") 
+php artisan breeze:install blade 
+# Các option khác: react | vue | api | livewire 
+ 
+# Bước 3: Cài npm dependencies + build assets 
+npm install 
+npm run dev 
+ 
+# Bước 4: Migrate (tạo bảng users + password_reset_tokens) 
+php artisan migrate 
+ 
+# Bước 5: Chạy server và test 
+php artisan serve 
+# Truy cập: http://localhost:8000/register 
+ 
+4.3 Cấu trúc file được Breeze tạo ra 
+Sau khi cài, Breeze tạo ra các file này – hãy đọc từng file để hiểu cấu trúc: 
+ 
+File/Thư mục 
+Mô tả 
+app/Http/Controllers/Auth/ 
+Tất cả Controller xử lý auth (8 controller) 
+app/Http/Requests/Auth/ 
+Form Request cho login + register (validation) 
+resources/views/auth/ 
+Blade views: login.blade.php, register.blade.php... 
+resources/views/layouts/ 
+Layout chính (app.blade.php) + guest layout 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 11 / 13 
+File/Thư mục 
+Mô tả 
+resources/views/components/ 
+Blade components: input, label, button, nav-link... 
+routes/auth.php 
+Tất cả routes liên quan đến auth (được include vào web.php) 
+tailwind.config.js 
+Cấu hình Tailwind CSS 
+ 
+4.4 Đọc hiểu routes/auth.php 
+// routes/auth.php – do Breeze tạo 
+ 
+Route::middleware("guest")->group(function () { 
+    // Chỉ khách (chưa login) mới vào được 
+    Route::get("register", [RegisteredUserController::class, "create"]) 
+        ->name("register"); 
+    Route::post("register", [RegisteredUserController::class, "store"]); 
+ 
+    Route::get("login", [AuthenticatedSessionController::class, "create"]) 
+        ->name("login"); 
+    Route::post("login", [AuthenticatedSessionController::class, "store"]); 
+ 
+    Route::get("forgot-password", [PasswordResetLinkController::class, 
+"create"]) 
+        ->name("password.request"); 
+    // ... more password reset routes 
+}); 
+ 
+Route::middleware("auth")->group(function () { 
+    // Chỉ user đã login mới vào được 
+    Route::get("verify-email", [EmailVerificationPromptController::class, 
+"__invoke"]) 
+        ->name("verification.notice"); 
+    // ... 
+    Route::post("logout", [AuthenticatedSessionController::class, 
+"destroy"]) 
+        ->name("logout"); 
+}); 
+ 
+🔍 Phân tích sâu – Điều Breeze làm mà sinh viên hay bỏ qua 
+1. Session regeneration sau login → chống Session Fixation Attack 
+2. CSRF token trong mọi form POST → chống Cross-Site Request Forgery 
+3. Throttle login (5 lần/phút) → chống Brute Force Attack 
+4. Password confirmation screen → bảo vệ action nhạy cảm 
+ 
+ 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 12 / 13 
+V. BẢNG LỖI THƯỜNG GẶP & CÁCH SỬA 
+Lỗi / Triệu chứng 
+Nguyên nhân 
+Cách sửa 
+Class 
+"App\Http\Middleware\..." 
+does not exist 
+Sai đường dẫn trong 
+Kernel.php hoặc chưa run 
+composer dump-autoload 
+Kiểm tra namespace đúng, chạy: 
+composer dump-autoload 
+Redirect loop: /login → 
+/home → /login vô tận 
+Middleware "auth" và "guest" 
+bị áp dụng sai route, hoặc 
+$redirectTo sai 
+Kiểm tra 
+RouteServiceProvider::HOME, đảm bảo 
+/home có route và không cần auth 
+419 Page Expired khi submit 
+form login/register 
+Thiếu @csrf trong Blade form, 
+hoặc session hết hạn 
+Thêm @csrf vào form, kiểm tra session 
+driver trong .env 
+npm run dev báo lỗi – 
+Tailwind không load 
+Chưa chạy npm install sau 
+breeze:install, hoặc thiếu 
+postcss.config.js 
+Chạy: npm install && npm run dev. 
+Kiểm tra file postcss.config.js tồn tại 
+Auth::user() trả về null dù đã 
+login 
+Route chưa có middleware 
+"auth", hoặc gọi Auth::user() 
+trước khi session load 
+Thêm ->middleware("auth") vào route, 
+kiểm tra thứ tự middleware trong Kernel 
+User bị đăng xuất ngay sau 
+khi đăng nhập 
+Session không lưu được: thiếu 
+quyền write vào 
+storage/framework/sessions/ 
+Chạy: chmod -R 775 storage/ hoặc kiểm 
+tra SESSION_DRIVER trong .env 
+Password không hash – lưu 
+plain text vào DB 
+Sử dụng DB::table() thay vì 
+Eloquent, hoặc tự hash nhưng 
+duplicate 
+Luôn dùng User::create([...]) – model tự 
+động hash qua mutator của Breeze 
+VI. ĐÁNH GIÁ & BÀI TẬP 
+ 
+6.1 Bài tập về nhà 
+📝 Bài tập Buổi 9 
+Mức cơ bản (bắt buộc): 
+  • Tích hợp Breeze vào phu-xuan-blog 
+  • Bảo vệ routes: create, store, edit, update, destroy (Post) 
+  • Hiển thị tên user đang đăng nhập trong navbar 
+ 
+Mức nâng cao (khuyến khích): 
+  • Thêm tính năng: chỉ tác giả mới thấy nút Sửa/Xóa bài của mình 
+  • Viết middleware kiểm tra profile đã đủ thông tin chưa (có avatar, bio) 
+  • Thêm "Remember Me" và giải thích cơ chế trong README 
+ 
+Nộp bài: GitHub commit với message "feat: buổi 9 – authentication" 
+Deadline: Trước buổi 10 (1 tuần) 
+ 
+6.2 Preview Buổi 10 – Authorization: Gates & Policies 
+Buổi 9 học xác thực "là ai" (Authentication). Buổi 10 học "được làm gì" (Authorization). Sinh viên 
+cần đọc trước: 
+• 
+Khái niệm Gates vs Policies trong Laravel Docs 
+ĐH Phú Xuân – Khoa CNTT  |  IT3042 – Lập trình Backend Laravel  |  Giáo án – Buổi 9 
+IT3042 – Buổi 9: Authentication – Laravel Breeze & Auth cơ bản  |  Trang 13 / 13 
+• 
+Sự khác biệt giữa authenticate và authorize 
+• 
+Tại sao không nên check quyền bằng if/else trong Controller 
+ 

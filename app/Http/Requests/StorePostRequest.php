@@ -29,29 +29,32 @@ class StorePostRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'min:5', 'max:255'],
-            'content'=>['required', 'string', 'min:10'],
+            'content' => ['required', 'string', 'min:10'],
         ];
     }
+
     // Thông báo lỗi tùy chỉnh (tiếng Việt)
-    public function messages(): array {
-        return[
-            'title.required' =>'Tiêu đề bài viết không được để trống.',
-            'title.min'      =>'Tiêu đề phải có ít nhất :min kí tự.',
-            'title.max'      =>'Tiêu đề không được vượt quá :max ký tự.',
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'Tiêu đề bài viết không được để trống.',
+            'title.min' => 'Tiêu đề phải có ít nhất :min kí tự.',
+            'title.max' => 'Tiêu đề không được vượt quá :max ký tự.',
             'content.required' => 'Nội dung bài viết không được để trống.',
-            'content.min'    => 'Nội dung phải có ít nhất :min kí tự.',
+            'content.min' => 'Nội dung phải có ít nhất :min kí tự.',
         ];
-    
+
     }
 
     /**
      * Tên hiển thị của field trong lỗi mặc định
      * (khi không có custom message cho rule đó)
      */
-    public function attributes(): array {
-        return[
+    public function attributes(): array
+    {
+        return [
             'title' => 'tiêu đề',
-            'content'=>'nội dung',
+            'content' => 'nội dung',
         ];
     }
 }

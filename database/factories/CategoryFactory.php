@@ -16,8 +16,8 @@ class CategoryFactory extends Factory
         ]);
 
         return [
-            'name'        => $name,
-            'slug'        => Str::slug($name),
+            'name' => $name,
+            'slug' => Str::slug($name),
             'description' => $this->faker->sentences(2, true),
         ];
     }

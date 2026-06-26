@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Database\Factories\PostFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,7 +31,7 @@ class Post extends Model
 
     protected $casts = [
         'published_at' => 'datetime',
-        'view_count'   => 'integer',
+        'view_count' => 'integer',
     ];
 
     protected $appends = ['reading_time'];
@@ -71,7 +70,7 @@ class Post extends Model
     protected function readingTime(): Attribute
     {
         return Attribute::make(
-            get: fn () => max(1, (int) ceil(str_word_count(strip_tags($this->content)) / 200)) . ' phút đọc',
+            get: fn () => max(1, (int) ceil(str_word_count(strip_tags($this->content)) / 200)).' phút đọc',
         );
     }
 

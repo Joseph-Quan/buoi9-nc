@@ -33,20 +33,24 @@ class UpdatePostRequest extends FormRequest
             // 'slug' => ['required', Rule::unique('posts', 'slug')->ignore($post->id)],
         ];
     }
-    public function messages(): array {
+
+    public function messages(): array
+    {
         return [
-            'title.required' =>'Tiêu đề bài viết không được để trống.',
+            'title.required' => 'Tiêu đề bài viết không được để trống.',
             'title.min' => 'Tiêu đề phải có ít nhất :min kí tự.',
             'title.max' => 'Tiêu đề không được vượt quá :max ký tự.',
             'content.required' => 'Nội dung bài viết không được để trống.',
             'content.min' => 'Nội dung phải có ít nhất :min kí tự.',
-            
+
         ];
     }
-    public function attributes():array {
-        return[
-            'title' =>'tiêu đề',
-            'content'=>'nội dung',
+
+    public function attributes(): array
+    {
+        return [
+            'title' => 'tiêu đề',
+            'content' => 'nội dung',
         ];
     }
 }

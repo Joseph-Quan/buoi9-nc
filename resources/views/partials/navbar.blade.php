@@ -21,12 +21,14 @@
                 </li> 
                 <li class="nav-item"> 
                     <a class="nav-link" href="{{ route('posts.index') }}">Bài viết</a>                 </li> 
-                <li class="nav-item"> 
-                    <a class="nav-link" href="{{ route('posts.create') }}">Viết bài</a> 
-                </li> 
-                <li class="nav-item">
-                    <a class="nav-link text-warning" href="{{ route('posts.trashed') }}">🗑️ Thùng rác</a>
-                </li>
+                @auth
+                    <li class="nav-item"> 
+                        <a class="nav-link" href="{{ route('posts.create') }}">Viết bài</a> 
+                    </li> 
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="{{ route('posts.trashed') }}">🗑️ Thùng rác</a>
+                    </li>
+                @endauth
                 <li class="nav-item"> 
                     <a class="nav-link" href="{{ route('articles.index') }}">Blog</a> 
                 </li> 
@@ -36,8 +38,34 @@
                 <li class="nav-item"> 
                     <a class="nav-link" href="{{ route('contact') }}">Liên hệ</a> 
                 </li> 
+                @guest
+                    <li class="nav-item border-start ms-lg-2 ps-lg-2">
+                        <a class="nav-link text-success fw-semibold" href="{{ route('login') }}">Đăng nhập</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-info fw-semibold" href="{{ route('register') }}">Đăng ký</a>
+                    </li>
+                @else
+                    <li class="nav-item dropdown border-start ms-lg-2 ps-lg-2">
+                        <a class="nav-link dropdown-toggle text-info" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            👤 {{ Auth::user()->name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                            <li>
+                                <a class="dropdown-item" href="{{ route('profile.edit') }}">Hồ sơ</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger">Đăng xuất</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                @endguest
             </ul> 
         </div> 
   
     </div> 
-</nav> 
+</nav>  

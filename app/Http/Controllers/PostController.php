@@ -6,7 +6,6 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Category;
 use App\Models\Post;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -46,11 +45,9 @@ class PostController extends Controller
 
     public function store(StorePostRequest $request): RedirectResponse
     {
-        $userId = auth()->id() ?? User::value('id');
-
         $post = Post::create($request->validated() + [
-            'user_id' => $userId,
-            'slug'    => Str::slug($request->title) . '-' . time(),
+            'user_id' => auth()->id(),
+            'slug' => Str::slug($request->title).'-'.time(),
         ]);
 
         // Redirect den show, kem flash thanh cong
@@ -63,45 +60,66 @@ class PostController extends Controller
     {
         $post->load(['user', 'category', 'tags', 'approvedComments.user']);
         $post->loadCount('comments');
+
         // Route Model Binding: tu 404 neu khong tim thay
         return view('posts.show', compact('post'));
     }
 
     public function edit(Post $post): View
     {
+        if (auth()->id() !== $post->user_id) {
+            abort(403, 'Bạn không có quyền sửa bài viết này.');
+        }
+
         return view('posts.edit', compact('post'));
     }
 
     public function update(UpdatePostRequest $request, Post $post): RedirectResponse
     {
+        if (auth()->id() !== $post->user_id) {
+            abort(403, 'Bạn không có quyền sửa bài viết này.');
+        }
         $post->update($request->validated());
 
         return redirect()
             ->route('posts.show', $post)
-            ->with('success', 'Cap nhat bai viet thanh cong!');
+            ->with('success', 'Cập nhật bài viết thành công!');
     }
 
     public function destroy(Post $post): RedirectResponse
     {
+        if (auth()->id() !== $post->user_id) {
+            abort(403, 'Bạn không có quyền xóa bài viết này.');
+        }
         $title = $post->title; // Luu title TRUOC KHI xoa
         $post->delete();
 
         return redirect()
             ->route('posts.index')
-            ->with('success', 'Da xoa bai viet: ' . $title);
+            ->with('success', 'Đã xóa bài viết: '.$title);
     }
 
-    public function trashed() 
-    { 
-        $posts = Post::onlyTrashed()->latest('deleted_at')->paginate(10); 
-        return view('posts.trashed', compact('posts')); 
-    } 
-    
-    public function restore($id) 
-    { 
-        Post::onlyTrashed()->findOrFail($id)->restore(); 
-    
-        return redirect()->route('posts.trashed') 
-            ->with('success', 'Đã khôi phục bài viết.'); 
+    public function trashed(): View
+    {
+        $posts = Post::onlyTrashed()
+            ->where('user_id', auth()->id())
+            ->latest('deleted_at')
+            ->paginate(10);
+
+        return view('posts.trashed', compact('posts'));
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $post = Post::onlyTrashed()->findOrFail($id);
+
+        if (auth()->id() !== $post->user_id) {
+            abort(403, 'Bạn không có quyền khôi phục bài viết này.');
+        }
+
+        $post->restore();
+
+        return redirect()->route('posts.trashed')
+            ->with('success', 'Đã khôi phục bài viết.');
     }
 }

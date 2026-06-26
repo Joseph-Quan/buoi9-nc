@@ -5,7 +5,9 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="mb-0">Danh sách bài viết</h2>
-    <a href="{{ route('posts.create') }}" class="btn btn-primary">+ Tạo bài viết</a>
+    @auth
+        <a href="{{ route('posts.create') }}" class="btn btn-primary">+ Tạo bài viết</a>
+    @endauth
 </div>
 
 {{-- ── Form tìm kiếm & lọc ─────────────────────────── --}}
@@ -84,16 +86,20 @@
                         @endif
                     </div>
 
-                    <div class="d-flex gap-2 flex-shrink-0">
-                        <a href="{{ route('posts.edit', $post) }}"
-                           class="btn btn-sm btn-outline-primary">Sửa</a>
-                        <form method="POST" action="{{ route('posts.destroy', $post) }}"
-                              onsubmit="return confirmDelete('{{ $post->title }}')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Xoá</button>
-                        </form>
-                    </div>
+                    @auth
+                        @if (auth()->id() === $post->user_id)
+                            <div class="d-flex gap-2 flex-shrink-0">
+                                <a href="{{ route('posts.edit', $post) }}"
+                                   class="btn btn-sm btn-outline-primary">Sửa</a>
+                                <form method="POST" action="{{ route('posts.destroy', $post) }}"
+                                      onsubmit="return confirmDelete('{{ $post->title }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xoá</button>
+                                </form>
+                            </div>
+                        @endif
+                    @endauth
                 </div>
             </div>
         @endforeach

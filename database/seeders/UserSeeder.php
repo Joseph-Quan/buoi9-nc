@@ -13,7 +13,7 @@ class UserSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@phu-xuan-blog.test'],
             [
-                'name'     => 'Admin Blog',
+                'name' => 'Admin Blog',
                 'password' => bcrypt('password'),
             ]
         );
